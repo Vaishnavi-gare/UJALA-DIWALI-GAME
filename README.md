@@ -1,17 +1,9 @@
-<<<<<<< HEAD
-# UJALA-DIWALI-GAME
-UJALA – The Light of Diwali is a 2D adventure platformer game built using Phaser 3, JavaScript, and Vite. Explore 10 worlds inspired by Indian culture , collect magical diyas, overcome enemies and obstacles, and restore the lost light of Diwali. Featuring beautiful environments, immersive gameplay, animations, and an epic final boss battle.
-=======
 # 🪔 UJALA – The Last Light of Diwali
 
 A 2D platformer where shadows have stolen the village's light on Diwali night.
 Collect the magical diyas to grow your light and bring the festival back.
 
 **Play online:** https://magenta-clafoutis-611e6a.netlify.app
-
-![Gameplay](screenshots/gameplay.png)
-![Darkness mechanic](screenshots/dark.png)
-![Level complete](screenshots/win.png)
 
 ## What makes it different
 Light is the core mechanic. The village starts dark, and every diya
@@ -55,4 +47,3 @@ src/
 
 ## Built with
 Phaser 3, JavaScript and Vite. Developed with help from an AI assistant.
->>>>>>> 4814a06 (Add UJALA game project)
