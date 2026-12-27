@@ -1,13 +1,5 @@
 import { COLORS, FONT_FAMILY, PLAYER_SETTINGS, TEXT_COLORS } from '../config.js';
 
-// [type, x, y]
-const POSITIONS = [
-  ['health', 1450, 590],
-  ['life', 1880, 200],
-  ['shield', 2160, 590],
-  ['light', 2650, 590],
-];
-
 const SHIELD_TIME = 8000;
 
 const ICONS = {
@@ -49,7 +41,7 @@ export default class PowerUps {
     this.shieldUntil = 0;
     this.group = scene.physics.add.staticGroup();
 
-    POSITIONS.forEach(([type, x, y]) => this.create(type, x, y));
+    scene.level.powerUps.forEach(([type, x, y]) => this.create(type, x, y));
 
     this.aura = scene.add
       .circle(0, 0, 65, 0x4cc9f0, 0.2)

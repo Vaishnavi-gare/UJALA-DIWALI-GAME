@@ -22,6 +22,18 @@ function createEnemyTextures(scene) {
     g.fillCircle(31, 20, 4);
   });
 
+  // Palace guard: a shadow with a golden helmet
+  makeTexture(scene, 'guard', 48, 56, (g) => {
+    g.fillStyle(0x2a0f3a);
+    g.fillRoundedRect(6, 16, 36, 40, 10);
+    g.fillStyle(0xffd166);
+    g.fillTriangle(6, 20, 24, 0, 42, 20);
+    g.fillRect(6, 34, 36, 5);
+    g.fillStyle(0xff3366);
+    g.fillCircle(17, 27, 4);
+    g.fillCircle(31, 27, 4);
+  });
+
   [2, 26].forEach((wingY, index) => {
     makeTexture(scene, `bat-${index}`, 56, 32, (g) => {
       g.fillStyle(0x6a2c91);
@@ -40,7 +52,7 @@ function createEnemyTextures(scene) {
 export default class Enemy extends Physics.Arcade.Sprite {
   constructor(scene, type, x, y, minX, maxX) {
     createEnemyTextures(scene);
-    super(scene, x, y, type === 'bat' ? 'bat-0' : 'shadow');
+    super(scene, x, y, type === 'bat' ? 'bat-0' : type);
 
     scene.add.existing(this);
     scene.physics.add.existing(this);
@@ -49,7 +61,9 @@ export default class Enemy extends Physics.Arcade.Sprite {
     this.minX = minX;
     this.maxX = maxX;
     this.direction = 1;
-    this.speed = type === 'bat' ? 130 : 70;
+    this.speed = { bat: 130, guard: 95 }[type] || 70;
+    this.hits = type === 'guard' ? 2 : 1;
+    this.safeUntil = 0;
     this.body.setAllowGravity(false);
 
     if (type === 'bat') {
@@ -63,10 +77,24 @@ export default class Enemy extends Physics.Arcade.Sprite {
       }
       this.body.setSize(36, 22);
       this.play('bat-fly');
+    } else if (type === 'guard') {
+      this.body.setSize(34, 46);
+      this.body.setOffset(7, 8);
     } else {
       this.body.setSize(36, 36);
       this.body.setOffset(6, 8);
     }
+  }
+
+  // Returns true if the enemy survives this stomp
+  takeHit() {
+    // One jump should only count once
+    if (this.scene.time.now < this.safeUntil) return true;
+    this.hits -= 1;
+    if (this.hits <= 0) return false;
+    this.safeUntil = this.scene.time.now + 400;
+    this.setTint(0xff6b6b);
+    return true;
   }
 
   patrol(time) {

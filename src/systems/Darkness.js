@@ -10,6 +10,8 @@ export default class Darkness {
     this.createTexture();
     this.raiseHud();
     this.shadow = scene.add.image(0, 0, KEY).setScrollFactor(0).setDepth(6);
+    // A level can ask for weaker darkness (1 is full strength)
+    this.shadow.setAlpha(scene.level.darkness ?? 1);
     this.update();
   }
 
@@ -20,11 +22,11 @@ export default class Darkness {
     const texture = textures.createCanvas(KEY, WIDTH, HEIGHT);
     const context = texture.getContext();
     const gradient = context.createRadialGradient(
-      WIDTH / 2, HEIGHT / 2, 140,
-      WIDTH / 2, HEIGHT / 2, 330,
+      WIDTH / 2, HEIGHT / 2, 170,
+      WIDTH / 2, HEIGHT / 2, 390,
     );
     gradient.addColorStop(0, 'rgba(3, 1, 12, 0)');
-    gradient.addColorStop(1, 'rgba(3, 1, 12, 0.88)');
+    gradient.addColorStop(1, 'rgba(3, 1, 12, 0.76)');
     context.fillStyle = gradient;
     context.fillRect(0, 0, WIDTH, HEIGHT);
     texture.refresh();

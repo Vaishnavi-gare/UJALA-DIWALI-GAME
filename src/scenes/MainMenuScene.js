@@ -1,4 +1,5 @@
 import MenuScene from './MenuScene.js';
+import { getContinueId } from '../levels/index.js';
 import { loadSave } from '../systems/SaveManager.js';
 import { createButton } from '../ui/Buttons.js';
 import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH, SCENES, TEXT_COLORS } from '../config.js';
@@ -26,20 +27,24 @@ export default class MainMenuScene extends MenuScene {
     super.create();
     this.panel = null;
 
-    createButton(this, 640, 295, 'Start Game', () => this.startLevel(1), 300);
+    const save = loadSave();
+    const playLabel = Object.keys(save.levels).length ? 'Continue' : 'Start Game';
+    createButton(this, 640, 295, playLabel, () => this.startLevel(getContinueId(save)), 300);
     createButton(this, 460, 385, 'How to Play', () => this.openPanel('How to Play', HOW_TO_PLAY), 300);
     createButton(this, 820, 385, 'Credits', () => this.openPanel('Credits', CREDITS), 300);
 
-    if (loadSave().highestUnlocked >= 2) {
-      createButton(this, 640, 475, 'Level 2: Forest', () => this.startLevel(2), 300);
-    }
+    createButton(this, 640, 475, 'Select Level', () => this.openLevels(), 300);
 
     this.input.keyboard.on('keydown-ESC', () => this.closePanel());
   }
 
-  startLevel(number) {
+  openLevels() {
+    if (!this.panel) this.scene.start(SCENES.levelSelect);
+  }
+
+  startLevel(id) {
     if (this.panel) return;
-    this.registry.set('level', number);
+    this.registry.set('level', id);
     this.scene.start(SCENES.game);
   }
 

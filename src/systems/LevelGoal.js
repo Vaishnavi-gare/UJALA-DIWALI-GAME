@@ -1,8 +1,8 @@
 import { saveLevelComplete } from './SaveManager.js';
 import { createButton } from '../ui/Buttons.js';
+import { getNextLevelId } from '../levels/index.js';
 import { COLORS, FONT_FAMILY, SCENES, TEXT_COLORS } from '../config.js';
 
-const GOAL_X = 3750;
 const GROUND_Y = 620;
 
 export default class LevelGoal {
@@ -15,7 +15,7 @@ export default class LevelGoal {
 
   update() {
     const { scene } = this;
-    if (this.isComplete || scene.player.x < GOAL_X - 100) return;
+    if (this.isComplete || scene.player.x < this.level.goalX - 100) return;
 
     if (scene.diyaCount < scene.totalDiyas) {
       this.showHint();
@@ -30,7 +30,7 @@ export default class LevelGoal {
     this.nextHintAt = scene.time.now + 2500;
 
     const hint = scene.add
-      .text(640, 200, `Find all the diyas first (${scene.diyaCount} / ${scene.totalDiyas})`, {
+      .text(640, 200, `Find all the ${scene.itemName.toLowerCase()} first (${scene.diyaCount} / ${scene.totalDiyas})`, {
         fontFamily: FONT_FAMILY,
         fontSize: '34px',
         color: TEXT_COLORS.white,
@@ -55,43 +55,19 @@ export default class LevelGoal {
     scene.player.setAlpha(1).setFlipX(false);
     scene.player.playAction('victory');
 
-    const save = saveLevelComplete(this.level.number, scene.score);
+    const save = saveLevelComplete(this.level.id, scene.score, this.getStars());
 
-    if (this.level.restoreLight) this.level.restoreLight(scene);
-    else this.lightVillage();
+    this.level.restoreLight(scene);
 
-    this.lightPath();
+    if (!this.level.water) this.lightPath();
     this.startFireworks();
-    scene.time.delayedCall(3000, () => this.showPanel(save.bestScore));
-  }
-
-  lightVillage() {
-    const { scene } = this;
-    const { scrollX } = scene.cameras.main;
-
-    const windows = scene.add.graphics().setScrollFactor(0.6).setDepth(0.5).setAlpha(0);
-    windows.fillStyle(COLORS.gold);
-    for (let i = 0, x = 60; x < 2912; i += 1, x += 300) {
-      const top = GROUND_Y - (170 + (i % 3) * 25);
-      [x + 24, x + 130].forEach((windowX) => {
-        const screenX = windowX + 18 - scrollX * 0.6;
-        if (Math.abs(screenX - (GOAL_X - scrollX)) > 130) {
-          windows.fillRect(windowX, top + 45, 36, 40);
-        }
-      });
-    }
-
-    const door = scene.add.graphics().setDepth(0.6).setAlpha(0);
-    door.fillStyle(0xffb347);
-    door.fillRoundedRect(GOAL_X - 32, GROUND_Y - 95, 64, 95, { tl: 32, tr: 32, bl: 0, br: 0 });
-
-    scene.tweens.add({ targets: [windows, door], alpha: 1, duration: 2000 });
+    scene.time.delayedCall(3000, () => this.showPanel(save.levels[this.level.id].score));
   }
 
   lightPath() {
     const { scene } = this;
 
-    for (let x = 300, i = 0; x < 3600; x += 220, i += 1) {
+    for (let x = 300, i = 0; x < this.level.goalX - 150; x += 220, i += 1) {
       scene.time.delayedCall(i * 100, () => {
         scene.add.circle(x, GROUND_Y - 24, 22, COLORS.saffron, 0.3).setDepth(1.5);
         scene.add.ellipse(x, GROUND_Y - 26, 10, 22, COLORS.orange).setDepth(1.5);
@@ -130,13 +106,15 @@ export default class LevelGoal {
     const extra = this.scene.score - diyas.length * 100;
     const ratio = extra / (coins.length * 10 + enemies.length * 50);
     const count = ratio >= 0.85 ? 3 : ratio >= 0.5 ? 2 : 1;
-    return '★'.repeat(count) + '☆'.repeat(3 - count);
+    return count;
   }
 
   showPanel(bestScore) {
     const { scene } = this;
     const style = { fontFamily: FONT_FAMILY, fontSize: '32px', color: TEXT_COLORS.white };
-    const message = this.level.winMessage || 'The village shines again.';
+    const stars = this.getStars();
+    const starText = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    const diyas = `${scene.itemName}: ${scene.diyaCount} / ${scene.totalDiyas}`;
 
     const shade = scene.add.rectangle(640, 360, 1280, 720, 0x000000, 0.45).setInteractive();
     const box = scene.add
@@ -146,7 +124,7 @@ export default class LevelGoal {
       .text(640, 180, 'Level Complete!', { ...style, fontSize: '60px', color: TEXT_COLORS.gold })
       .setOrigin(0.5);
     const details = scene.add
-      .text(640, 300, `${message}\n${this.getStars()}\nScore: ${scene.score}\nBest score: ${bestScore}`, {
+      .text(640, 300, `${this.level.winMessage}\n${starText}\n${diyas}\nScore: ${scene.score}   Best: ${bestScore}`, {
         ...style,
         align: 'center',
         lineSpacing: 2,
@@ -155,19 +133,25 @@ export default class LevelGoal {
 
     const items = [shade, box, title, details];
 
-    if (this.level.number === 1) {
+    const nextId = getNextLevelId(this.level.id);
+    const replay = () => scene.scene.restart();
+
+    if (nextId) {
       items.push(
-        createButton(scene, 475, 430, 'Play Again', () => scene.scene.restart(), 300),
+        createButton(scene, 475, 430, 'Replay', replay, 300),
         createButton(scene, 805, 430, 'Next Level', () => {
-          scene.registry.set('level', 2);
+          scene.registry.set('level', nextId);
           scene.scene.restart();
         }, 300),
       );
     } else {
-      items.push(createButton(scene, 640, 430, 'Play Again', () => scene.scene.restart()));
+      items.push(createButton(scene, 640, 430, 'Replay', replay));
     }
 
-    items.push(createButton(scene, 640, 525, 'Main Menu', () => scene.scene.start(SCENES.menu)));
+    items.push(
+      createButton(scene, 475, 525, 'Levels', () => scene.scene.start(SCENES.levelSelect), 300),
+      createButton(scene, 805, 525, 'Main Menu', () => scene.scene.start(SCENES.menu), 300),
+    );
     items.forEach((item) => item.setScrollFactor(0).setDepth(20));
   }
 }

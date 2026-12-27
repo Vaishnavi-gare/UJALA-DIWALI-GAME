@@ -10,7 +10,8 @@ Light is the core mechanic. The village starts dark, and every diya
 you collect widens what you can see.
 
 ## Features
-- Two levels: the village and the Enchanted Forest
+- Level selection with saved stars and best scores
+- Two playable levels (village and forest), with eight more planned
 - Story intro and ending
 - Three-star rating
 - Double jump, enemies, power-ups and checkpoints

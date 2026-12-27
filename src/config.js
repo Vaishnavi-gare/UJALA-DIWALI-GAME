@@ -44,6 +44,7 @@ export const SCENES = {
   boot: 'BootScene',
   preload: 'PreloadScene',
   menu: 'MenuScene',
+  levelSelect: 'LevelSelectScene',
   game: 'GameScene',
   hud: 'HudScene',
   pause: 'PauseScene',

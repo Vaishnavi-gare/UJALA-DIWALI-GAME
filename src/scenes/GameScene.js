@@ -1,10 +1,13 @@
 import { Scene } from 'phaser';
+import Cart from '../objects/Cart.js';
+import LockedDoors from '../objects/LockedDoors.js';
+import Boats from '../objects/Boats.js';
+import LampPuzzle from '../objects/LampPuzzle.js';
+import SecretRoom from '../objects/SecretRoom.js';
 import Enemy from '../characters/Enemy.js';
 import Player from '../characters/Player.js';
 import PlayerController from '../characters/PlayerController.js';
-import { LEVEL_1, buildLevel1Background } from '../levels/Level1.js';
-import { LEVEL_1_ITEMS } from '../levels/Level1Items.js';
-import { LEVEL_2 } from '../levels/Level2.js';
+import { getLevel } from '../levels/index.js';
 import { createCoin, createCollectibleTextures, createDiya } from '../objects/Collectibles.js';
 import PowerUps from '../objects/PowerUp.js';
 import LevelGoal from '../systems/LevelGoal.js';
@@ -12,25 +15,13 @@ import PlayerHealth from '../systems/PlayerHealth.js';
 import { createButton } from '../ui/Buttons.js';
 import { COLORS, FONT_FAMILY, GAME_HEIGHT, SCENES, TEXT_COLORS } from '../config.js';
 
-const LEVELS = {
-  1: {
-    ...LEVEL_1,
-    number: 1,
-    goalName: 'temple',
-    platformColor: 0x5a321f,
-    items: LEVEL_1_ITEMS,
-    buildBackground: buildLevel1Background,
-  },
-  2: LEVEL_2,
-};
-
 export default class GameScene extends Scene {
   constructor() {
     super(SCENES.game);
   }
 
   create() {
-    const level = LEVELS[this.registry.get('level') || 1];
+    const level = getLevel(this.registry.get('level'));
     this.level = level;
 
     createCollectibleTextures(this);
@@ -53,7 +44,8 @@ export default class GameScene extends Scene {
 
     const diyas = this.physics.add.staticGroup();
     const coins = this.physics.add.staticGroup();
-    level.items.diyas.forEach(([x, y]) => createDiya(this, diyas, x, y));
+    this.itemName = level.itemName || 'Diyas';
+    level.items.diyas.forEach(([x, y]) => createDiya(this, diyas, x, y, level.itemTexture));
     level.items.coins.forEach(([x, y]) => createCoin(this, coins, x, y));
     diyas.setDepth(2);
     coins.setDepth(2);
@@ -68,6 +60,16 @@ export default class GameScene extends Scene {
     level.items.enemies.forEach((data) => {
       this.enemies.add(new Enemy(this, ...data).setDepth(2));
     });
+
+    this.carts = (level.carts || []).map((data) => new Cart(this, ...data));
+    this.physics.add.overlap(this.player, this.carts, (player, cart) => this.health.damage(cart.x));
+
+    this.doors = new LockedDoors(this, level);
+
+    this.boats = new Boats(this, level);
+
+    this.puzzle = new LampPuzzle(this, level);
+    this.secret = new SecretRoom(this, level);
 
     this.sparks = this.add.particles(0, 0, 'collect-spark', {
       speed: { min: 60, max: 180 },
@@ -108,10 +110,13 @@ export default class GameScene extends Scene {
 
   updateHud() {
     this.scoreText.setText(`Score: ${this.score}`);
-    this.diyaText.setText(`Diyas: ${this.diyaCount} / ${this.totalDiyas}`);
+    this.diyaText.setText(`${this.itemName}: ${this.diyaCount} / ${this.totalDiyas}`);
   }
 
   hitEnemy(enemy) {
+    // Just stomped: still touching must not hurt the hero
+    if (this.time.now < enemy.safeUntil) return;
+
     const { body } = this.player;
     const stomped = body.velocity.y > 50 && body.bottom < enemy.body.center.y;
 
@@ -120,9 +125,12 @@ export default class GameScene extends Scene {
       return;
     }
 
+    // Strong enemies need more than one stomp
+    this.player.setVelocityY(-350);
+    if (enemy.takeHit()) return;
+
     const { x, y } = enemy;
     enemy.destroy();
-    this.player.setVelocityY(-350);
     this.showReward(x, y, 50, 0x9d4edd);
   }
 
@@ -139,7 +147,7 @@ export default class GameScene extends Scene {
 
     if (this.diyaCount === this.totalDiyas) {
       const message = this.add
-        .text(640, 140, `All diyas found! Go to the ${this.level.goalName}.`, {
+        .text(640, 140, `All ${this.itemName.toLowerCase()} found! Go to the ${this.level.goalName}.`, {
           fontFamily: FONT_FAMILY,
           fontSize: '40px',
           color: TEXT_COLORS.white,
@@ -186,6 +194,10 @@ export default class GameScene extends Scene {
     if (this.health.isOver || this.goal.isComplete) return;
 
     this.enemies.getChildren().forEach((enemy) => enemy.patrol(time));
+    this.carts.forEach((cart) => cart.patrol());
+    this.boats.update();
+    this.puzzle.update();
+    this.secret.update();
     this.health.checkCheckpoints();
     if (!this.health.isStunned()) this.controller.update(time);
     this.powerUps.update();

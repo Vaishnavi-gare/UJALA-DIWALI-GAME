@@ -5,6 +5,7 @@ import MainMenuScene from './scenes/MainMenuScene.js';
 import SoundGameScene from './scenes/SoundGameScene.js';
 import PauseScene from './scenes/PauseScene.js';
 import StoryScene from './scenes/StoryScene.js';
+import LevelSelectScene from './scenes/LevelSelectScene.js';
 
 document.querySelector('#loading-text')?.remove();
 
@@ -22,7 +23,7 @@ const game = new Game({
     default: 'arcade',
     arcade: { gravity: { y: PHYSICS.gravityY }, debug: false },
   },
-  scene: [MainMenuScene, SoundGameScene, PauseScene, StoryScene],
+  scene: [MainMenuScene, SoundGameScene, PauseScene, StoryScene, LevelSelectScene],
 });
 
 // Prevent duplicate games when Vite reloads this file

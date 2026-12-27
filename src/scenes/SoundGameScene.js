@@ -37,7 +37,7 @@ export default class SoundGameScene extends GameScene {
     this.events.on('resume', this.afterPause, this);
     this.events.once('shutdown', () => this.events.off('resume', this.afterPause, this));
 
-    if (this.level.number === 1 && !this.registry.get('introSeen')) {
+    if (this.level.showIntro && !this.registry.get('introSeen')) {
       this.time.delayedCall(50, () => this.showIntro());
     }
   }
@@ -98,7 +98,7 @@ export default class SoundGameScene extends GameScene {
       this.music.remove();
       if (this.goal.isComplete) {
         sounds.win();
-        if (this.level.number === 2) {
+        if (this.level.showEnding) {
           this.time.delayedCall(3500, () => this.scene.launch('StoryScene', { pages: ENDING }));
         }
       }

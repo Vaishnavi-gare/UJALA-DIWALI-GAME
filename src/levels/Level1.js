@@ -1,10 +1,31 @@
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config.js';
+import { LEVEL_1_ITEMS } from './Level1Items.js';
 
 const GROUND_Y = 620;
 
+const GOAL_X = 3750;
+
 export const LEVEL_1 = {
+  id: 'village',
   name: 'The Forgotten Village',
+  goalName: 'temple',
+  winMessage: 'The village shines again.',
+  showIntro: true,
   width: 4000,
+  goalX: GOAL_X,
+  platformColor: 0x5a321f,
+  items: LEVEL_1_ITEMS,
+  checkpoints: [1400, 2800],
+  // [type, x, y]
+  powerUps: [
+    ['health', 1450, 590],
+    ['life', 1880, 200],
+    ['shield', 2160, 590],
+    ['light', 2650, 590],
+  ],
+  // These point to the functions further down this file
+  buildBackground: buildLevel1Background,
+  restoreLight: lightVillage,
   playerStart: { x: 140, y: 500 },
   // [centre x, centre y, width, height]
   platforms: [
@@ -93,7 +114,7 @@ export function buildLevel1Background(scene) {
   drawDarkHouses(scene);
 
   const front = createLayer(scene, 1);
-  drawTemple(front, 3750);
+  drawTemple(front, GOAL_X);
 
   // Unlit diyas along the path
   front.fillStyle(0x6b341c);
@@ -101,4 +122,27 @@ export function buildLevel1Background(scene) {
     front.slice(x, GROUND_Y - 14, 18, 0, Math.PI, false);
     front.fillPath();
   }
+}
+
+// Turns on the windows and the temple door when the level is won
+function lightVillage(scene) {
+  const { scrollX } = scene.cameras.main;
+
+  const windows = scene.add.graphics().setScrollFactor(0.6).setDepth(0.5).setAlpha(0);
+  windows.fillStyle(COLORS.gold);
+  for (let i = 0, x = 60; x < layerWidth(0.6); i += 1, x += 300) {
+    const top = GROUND_Y - (170 + (i % 3) * 25);
+    [x + 24, x + 130].forEach((windowX) => {
+      const screenX = windowX + 18 - scrollX * 0.6;
+      if (Math.abs(screenX - (GOAL_X - scrollX)) > 130) {
+        windows.fillRect(windowX, top + 45, 36, 40);
+      }
+    });
+  }
+
+  const door = scene.add.graphics().setDepth(0.6).setAlpha(0);
+  door.fillStyle(0xffb347);
+  door.fillRoundedRect(GOAL_X - 32, GROUND_Y - 95, 64, 95, { tl: 32, tr: 32, bl: 0, br: 0 });
+
+  scene.tweens.add({ targets: [windows, door], alpha: 1, duration: 2000 });
 }

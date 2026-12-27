@@ -1,8 +1,6 @@
 import { createButton } from '../ui/Buttons.js';
 import { COLORS, FONT_FAMILY, PLAYER_SETTINGS, SCENES, TEXT_COLORS } from '../config.js';
 
-const CHECKPOINTS = [1400, 2800];
-
 export default class PlayerHealth {
   constructor(scene, player, start) {
     this.scene = scene;
@@ -19,7 +17,7 @@ export default class PlayerHealth {
       .setScrollFactor(0);
     this.updateHud();
 
-    this.checkpoints = CHECKPOINTS.map((x) => {
+    this.checkpoints = scene.level.checkpoints.map((x) => {
       scene.add.rectangle(x, 585, 8, 70, 0x8a7040);
       const lamp = scene.add.circle(x, 545, 14, 0x555066);
       return { x, lamp, reached: false };
@@ -70,6 +68,23 @@ export default class PlayerHealth {
     this.stunUntil = now + 300;
     this.player.setVelocity(this.player.x < fromX ? -220 : 220, -260);
     this.player.playAction('hurt');
+    this.blink();
+  }
+
+  // Falling in water costs a heart and returns the hero to the bank
+  drown(bankX) {
+    if (this.isOver) return;
+    const now = this.scene.time.now;
+    if (now >= this.invincibleUntil) this.health -= 1;
+
+    if (this.health <= 0) {
+      this.loseLife();
+      return;
+    }
+
+    this.updateHud();
+    this.player.body.reset(bankX, 500);
+    this.invincibleUntil = Math.max(this.invincibleUntil, now + 1500);
     this.blink();
   }
 

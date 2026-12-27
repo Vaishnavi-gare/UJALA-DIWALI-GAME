@@ -78,11 +78,21 @@ function restoreLight(scene) {
 }
 
 export const LEVEL_2 = {
-  number: 2,
+  id: 'forest',
   name: 'The Enchanted Forest',
   goalName: 'sacred tree',
   winMessage: 'The forest glows again.',
+  showEnding: true,
   width: WIDTH,
+  goalX: TREE_X,
+  checkpoints: [1400, 2800],
+  // [type, x, y]
+  powerUps: [
+    ['health', 1450, 590],
+    ['life', 1880, 200],
+    ['shield', 2160, 590],
+    ['light', 2650, 590],
+  ],
   playerStart: { x: 140, y: 500 },
   platformColor: 0x2f4a2a,
   buildBackground,

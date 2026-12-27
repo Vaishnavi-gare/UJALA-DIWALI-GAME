@@ -21,6 +21,19 @@ export function createCollectibleTextures(scene) {
     g.fillRect(2, 28, 40, 3);
   });
 
+  makeTexture(scene, 'lantern', 40, 52, (g) => {
+    g.fillStyle(COLORS.gold);
+    g.fillRect(19, 0, 2, 8);
+    g.fillRect(11, 6, 18, 5);
+    g.fillStyle(COLORS.magenta);
+    g.fillEllipse(20, 26, 36, 32);
+    g.fillStyle(COLORS.flameLight);
+    g.fillEllipse(20, 26, 14, 24);
+    g.fillStyle(COLORS.gold);
+    g.fillRect(11, 41, 18, 5);
+    g.fillRect(18, 46, 4, 6);
+  });
+
   makeTexture(scene, 'coin', 28, 28, (g) => {
     g.fillStyle(0xb8860b);
     g.fillCircle(14, 14, 14);
@@ -36,9 +49,9 @@ export function createCollectibleTextures(scene) {
   });
 }
 
-export function createDiya(scene, group, x, y) {
+export function createDiya(scene, group, x, y, texture = 'diya') {
   const glow = scene.add.circle(x, y, 32, COLORS.saffron, 0.25);
-  const diya = group.create(x, y, 'diya');
+  const diya = group.create(x, y, texture);
   diya.setData('glow', glow);
 
   scene.tweens.add({
